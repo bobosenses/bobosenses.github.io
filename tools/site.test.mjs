@@ -53,14 +53,16 @@ test('all internal links, fragments and local assets resolve in static output', 
   assert.deepEqual(broken, []);
 });
 
-test('search JSON is parseable and covers all published articles', () => {
+test('search index is a standalone JSON asset and covers all published articles', async () => {
   const home = pages.get(path.join(root, 'index.html'));
-  const raw = home.match(/<script[^>]*id="search-data"[^>]*>([\s\S]*?)<\/script>/)?.[1];
-  assert.ok(raw, 'search data missing');
+  assert.doesNotMatch(home, /id="search-data"/, 'search documents should not be duplicated in every page');
+  const raw = await readFile(path.join(root, 'search-index.json'), 'utf8');
   const docs = JSON.parse(raw);
   const articlePages = [...pages.keys()].filter(file => file.includes(`${path.sep}posts${path.sep}`));
   assert.equal(docs.length, articlePages.length);
+  assert.equal(new Set(docs.map(doc => doc.url)).size, docs.length, 'search URLs must be unique');
   for (const doc of docs) {
+    assert.ok(doc.title.length > 0);
     assert.ok(doc.text.length > 0);
     assert.ok(pages.has(path.join(root, decodeURIComponent(doc.url), 'index.html')));
   }

@@ -3,14 +3,13 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
 import { site } from '../site.config';
-import { getPosts, summary, postUrl, formatDate, plainText } from '../lib/posts';
+import { getPosts } from '../lib/posts';
 import Icon from '../components/Icon.astro';
 interface Props { title?: string; description?: string; article?: boolean; date?: Date }
 const { title, description = site.description, article = false, date } = Astro.props;
 const pageTitle = title ? `${title} · ${site.title}` : `${site.name} — ${site.tagline}`;
 const path = Astro.url.pathname;
 const posts = await getPosts();
-const searchDocs = posts.map(post => ({ title: post.data.title, url: postUrl(post), date: formatDate(post.data.date), text: `${summary(post)} ${post.data.categories.join(' ')} ${post.data.tags.join(' ')} ${plainText(post.body || '')}` }));
 const nav = [{ href: '/archives/', label: '文章' }, { href: '/categories/', label: '分类' }, { href: '/tags/', label: '标签' }, { href: '/about/', label: '关于' }];
 const canonical = new URL(path, site.url);
 ---
@@ -69,7 +68,6 @@ const canonical = new URL(path, site.url);
       <div class="search-results" data-search-results aria-live="polite"></div>
       <div class="search-help"><span><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> 打开</span><span>{posts.length} 篇文章</span></div>
     </dialog>
-    <script type="application/json" id="search-data" set:html={JSON.stringify(searchDocs).replace(/</g, '\\u003c')} />
     <script src="../scripts/site.ts"></script>
   </body>
 </html>

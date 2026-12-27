@@ -34,8 +34,19 @@ interface SearchDoc { title: string; url: string; date: string; text: string }
 const dialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
 const input = document.querySelector<HTMLInputElement>('[data-search-input]');
 const results = document.querySelector<HTMLElement>('[data-search-results]');
-const searchData = document.querySelector('#search-data')?.textContent || '[]';
-const docs: SearchDoc[] = JSON.parse(searchData);
+let docs: SearchDoc[] = [];
+let searchIndexPromise: Promise<SearchDoc[]> | null = null;
+async function loadSearchIndex() {
+  if (!searchIndexPromise) {
+    searchIndexPromise = fetch('/search-index.json')
+      .then(response => {
+        if (!response.ok) throw new Error(`搜索索引加载失败（${response.status}）`);
+        return response.json() as Promise<SearchDoc[]>;
+      })
+      .catch(error => { searchIndexPromise = null; throw error; });
+  }
+  docs = await searchIndexPromise;
+}
 let selected = 0;
 let searchOpener: HTMLElement | null = null;
 let priorOverflow = '';
@@ -82,7 +93,13 @@ function openSearch() {
   dialog.showModal();
   priorOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
-  renderResults();
+  if (docs.length) renderResults();
+  else if (results) {
+    results.textContent = '正在加载搜索索引…';
+    void loadSearchIndex().then(() => { if (dialog.open) renderResults(); }).catch(() => {
+      if (dialog.open && results) results.textContent = '搜索索引暂时无法加载，请关闭后重试。';
+    });
+  }
   input.focus();
 }
 document.querySelector('[data-search-open]')?.addEventListener('click', openSearch);
